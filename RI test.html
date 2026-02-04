@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Roosevelt Island Transit Board</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #05060a;
+      --card-bg: #111827;
+      --accent-subway: #22c55e;
+      --accent-ferry: #38bdf8;
+      --accent-bus: #f97316;
+      --accent-tram: #e11d48;
+      --text-main: #f9fafb;
+      --text-muted: #9ca3af;
+      --danger: #f97373;
+      --font: system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Text",
+              "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #111827 0, #020617 55%);
+      color: var(--text-main);
+      font-family: var(--font);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: 1.6rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    header span {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    #last-updated {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      flex: 1;
+    }
+
+    @media (max-width: 1100px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 700px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: linear-gradient(145deg, #020617, var(--card-bg));
+      border-radius: 10px;
+      padding: 12px 12px 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 220px;
+      border: 1px solid rgba(148, 163, 184, 0.15);
+      box-shadow: 0 18px 40px rgba(15, 23, 42, 0.7);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill {
+      font-size: 0.7rem;
+      padding: 2px 6px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+      color: var(--text-muted);
+    }
+
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .status {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .status.ok {
+      color: #4ade80;
+    }
+
+    .status.error {
+      color: var(--danger);
+    }
+
+    .list {
+      margin-top: 4px;
+      border-top: 1px solid rgba(148, 163, 184, 0.2);
+      padding-top: 6px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1.4fr 1.1fr 0.7fr;
+      font-size: 0.85rem;
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(148, 163, 184, 0.18);
+      align-items: baseline;
+    }
+
+    .row:last-child {
+      border-bottom: none;
+    }
+
+    .row-header {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      border-bottom: 1px solid rgba(148, 163, 184, 0.35);
+      padding-bottom: 3px;
+      margin-bottom: 2px;
+    }
+
+    .route {
+      font-weight: 600;
+    }
+
+    .route-subway {
+      color: var(--accent-subway);
+    }
+
+    .route-ferry {
+      color: var(--accent-ferry);
+    }
+
+    .route-bus {
+      color: var(--accent-bus);
+    }
+
+    .route-tram {
+      color: var(--accent-tram);
+    }
+
+    .destination {
+      color: var(--text-main);
+    }
+
+    .minutes {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .minutes-soon {
+      color: #facc15;
+      font-weight: 600;
+    }
+
+    .minutes-now {
+      color: #22c55e;
+      font-weight: 700;
+    }
+
+    .empty {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+    }
+
+    footer {
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Roosevelt Island Transit Board</h1>
+      <span>Subway • NYC Ferry • Red Bus • Tram</span>
+    </div>
+    <div id="last-updated">Loading…</div>
+  </header>
+
+  <main class="grid">
+    <!-- SUBWAY -->
+    <section class="card" id="card-subway">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Subway</span>
+          <span class="pill">F • Roosevelt Island</span>
+        </div>
+      </div>
+      <div class="card-subtitle">Next trains from Roosevelt Island</div>
+      <div class="status" id="status-subway">Connecting…</div>
+      <div class="list" id="list-subway"></div>
+    </section>
+
+    <!-- FERRY -->
+    <section class="card" id="card-ferry">
+      <div class="card-header">
+        <div class="card-title">
+          <span>NYC Ferry</span>
+          <span class="pill">Astoria Route</span>
+        </div>
+      </div>
+      <div class="card-subtitle">Roosevelt Island landing departures</div>
+      <div class="status" id="status-ferry">Connecting…</div>
+      <div class="list" id="list-ferry"></div>
+    </section>
+
+    <!-- RED BUS -->
+    <section class="card" id="card-bus">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Red Bus</span>
+          <span class="pill">Subway Station Stop</span>
+        </div>
+      </div>
+      <div class="card-subtitle">Octagon / Tram / Southpoint loop</div>
+      <div class="status" id="status-bus">Connecting…</div>
+      <div class="list" id="list-bus"></div>
+    </section>
+
+    <!-- TRAM -->
+    <section class="card" id="card-tram">
+      <div class="card-header">
+        <div class="card-title">
+          <span>Tram</span>
+          <span class="pill">Roosevelt Island ⇄ Manhattan</span>
+        </div>
+      </div>
+      <div class="card-subtitle">Cabin position and next departures</div>
+      <div class="status" id="status-tram">Connecting…</div>
+      <div class="list" id="list-tram"></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>Auto-refresh every 30 seconds</span>
+    <span>Times are estimates; verify during service changes.</span>
+  </footer>
+
+  <script>
+    // --------------------------------------------------------------------
+    // CONFIG: point these to your backend endpoints
+    // Each endpoint should return an array of objects:
+    // { mode, route, destination, minutes, rawTime, extra }
+    // --------------------------------------------------------------------
+    const ENDPOINTS = {
+      subway: "/api/subway", // e.g. your proxy to MTA data
+      ferry: "/api/ferry",   // e.g. your proxy to NYC Ferry data
+      bus: "/api/redbus",    // e.g. your proxy to RIOC bus data
+      tram: "/api/tram"      // e.g. your proxy / logic for tram
+    };
+
+    const REFRESH_MS = 30_000;
+
+    function formatMinutes(m) {
+      if (m <= 0) return "Now";
+      if (m === 1) return "1 min";
+      return m + " min";
+    }
+
+    function minutesClass(m) {
+      if (m <= 0) return "minutes minutes-now";
+      if (m <= 3) return "minutes minutes-soon";
+      return "minutes";
+    }
+
+    function setStatus(id, text, ok = true) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.classList.remove("ok", "error");
+      el.classList.add(ok ? "ok" : "error");
+    }
+
+    function renderList(listId, mode, items) {
+      const container = document.getElementById(listId);
+      if (!container) return;
+      container.innerHTML = "";
+
+      // Header row
+      const header = document.createElement("div");
+      header.className = "row row-header";
+      header.innerHTML = `
+        <div>Route / Direction</div>
+        <div>Destination</div>
+        <div style="text-align:right;">In</div>
+      `;
+      container.appendChild(header);
+
+      if (!items || items.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = "No upcoming departures found.";
+        container.appendChild(empty);
+        return;
+      }
+
+      items
+        .slice(0, 6) // show up to 6
+        .forEach((item) => {
+          const row = document.createElement("div");
+          row.className = "row";
+
+          const routeSpan = document.createElement("span");
+          routeSpan.className = "route " + routeClass(mode);
+          routeSpan.textContent = item.route || "";
+
+          const dirSpan = document.createElement("span");
+          dirSpan.style.display = "block";
+          dirSpan.style.fontSize = "0.75rem";
+          dirSpan.style.color = "#9ca3af";
+          dirSpan.textContent = item.direction || "";
+
+          const left = document.createElement("div");
+          left.appendChild(routeSpan);
+          if (item.direction) left.appendChild(dirSpan);
+
+          const dest = document.createElement("div");
+          dest.className = "destination";
+          dest.textContent = item.destination || "";
+
+          const mins = document.createElement("div");
+          mins.className = minutesClass(item.minutes ?? 0);
+          mins.textContent = formatMinutes(item.minutes ?? 0);
+
+          row.appendChild(left);
+          row.appendChild(dest);
+          row.appendChild(mins);
+          container.appendChild(row);
+        });
+    }
+
+    function routeClass(mode) {
+      switch (mode) {
+        case "subway": return "route-subway";
+        case "ferry": return "route-ferry";
+        case "bus": return "route-bus";
+        case "tram": return "route-tram";
+        default: return "";
+      }
+    }
+
+    async function fetchMode(mode, endpointKey, listId, statusId) {
+      const url = ENDPOINTS[endpointKey];
+      if (!url) return;
+
+      try {
+        setStatus(statusId, "Updating…", true);
+        const res = await fetch(url, { cache: "no-store" });
+        if (!res.ok) throw new Error(res.status + " " + res.statusText);
+        const data = await res.json();
+
+        // Expect: data = [{ route, destination, minutes, direction }]
+        renderList(listId, mode, data);
+        setStatus(statusId, "Live", true);
+      } catch (err) {
+        console.error("Error fetching", mode, err);
+        setStatus(statusId, "Unavailable", false);
+      }
+    }
+
+    function updateTimestamp() {
+      const el = document.getElementById("last-updated");
+      if (!el) return;
+      const now = new Date();
+      el.textContent = "Last updated: " + now.toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    async function refreshAll() {
+      await Promise.all([
+        fetchMode("subway", "subway", "list-subway", "status-subway"),
+        fetchMode("ferry", "ferry", "list-ferry", "status-ferry"),
+        fetchMode("bus", "bus", "list-bus", "status-bus"),
+        fetchMode("tram", "tram", "list-tram", "status-tram")
+      ]);
+      updateTimestamp();
+    }
+
+    // --------------------------------------------------------------------
+    // OPTIONAL: quick mock mode for testing without a backend
+    // Set USE_MOCK = true to see the UI with fake data.
+    // --------------------------------------------------------------------
+    const USE_MOCK = false;
+
+    if (USE_MOCK) {
+      ENDPOINTS.subway = "about:blank";
+      ENDPOINTS.ferry = "about:blank";
+      ENDPOINTS.bus = "about:blank";
+      ENDPOINTS.tram = "about:blank";
+
+      async function mockFetchMode(mode, endpointKey, listId, statusId) {
+        const now = new Date();
+        const baseMinutes = {
+          subway: [1, 4, 9],
+          ferry: [7, 22],
+          bus: [2, 6, 11],
+          tram: [3, 10]
+        }[mode] || [5, 12];
+
+        const sample = baseMinutes.map((m, i) => ({
+          route:
+            mode === "subway"
+              ? "F"
+              : mode === "ferry"
+              ? "AST"
+              : mode === "bus"
+              ? "Red Bus"
+              : "Tram",
+          destination:
+            mode === "subway"
+              ? i % 2 === 0
+                ? "Manhattan"
+                : "Queens"
+              : mode === "ferry"
+              ? i % 2 === 0
+                ? "Wall St / Pier 11"
+                : "East 34th St"
+              : mode === "bus"
+              ? i % 2 === 0
+                ? "Octagon"
+                : "Tram / Southpoint"
+              : i % 2 === 0
+              ? "Manhattan"
+              : "Roosevelt Island",
+          direction:
+            mode === "subway"
+              ? i % 2 === 0
+                ? "Manhattan-bound"
+                : "Queens-bound"
+              : "",
+          minutes: m
+        }));
+
+        renderList(listId, mode, sample);
+        setStatus(statusId, "Mock data", true);
+      }
+
+      async function refreshAllMock() {
+        await Promise.all([
+          mockFetchMode("subway", "subway", "list-subway", "status-subway"),
+          mockFetchMode("ferry", "ferry", "list-ferry", "status-ferry"),
+          mockFetchMode("bus", "bus", "list-bus", "status-bus"),
+          mockFetchMode("tram", "tram", "list-tram", "status-tram")
+        ]);
+        updateTimestamp();
+      }
+
+      window.addEventListener("load", () => {
+        refreshAllMock();
+        setInterval(refreshAllMock, REFRESH_MS);
+      });
+    } else {
+      window.addEventListener("load", () => {
+        refreshAll();
+        setInterval(refreshAll, REFRESH_MS);
+      });
+    }
+  </script>
+</body>
+</html>
